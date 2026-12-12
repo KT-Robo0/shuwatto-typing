@@ -332,6 +332,37 @@ body.fever .card .fever-tag { display: block; animation: wobble .6s ease-in-out 
 .rr-note { margin: 0; font-size: .85rem; font-weight: 800; opacity: .8; white-space: pre-line; line-height: 1.6; }
 .actions { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
 
+/* セーブデータ */
+.save-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.btn.small { font-size: .95rem; padding: 11px 20px; box-shadow: 0 4px 0 var(--ink); }
+.dlg {
+  width: min(560px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto;
+  padding: 0; color: var(--ink); background: var(--cream);
+  border: var(--edge); border-radius: var(--radius); box-shadow: var(--lift);
+}
+.dlg::backdrop { background: rgba(27, 24, 64, .55); }
+.dlg-inner { display: grid; gap: 14px; padding: 24px 22px 22px; }
+.dlg-title { margin: 0; font: 400 1.5rem/1.2 var(--font-display); text-wrap: balance; }
+.dlg-text { margin: 0; font-size: .92rem; font-weight: 800; line-height: 1.6; opacity: .8; }
+.dlg textarea {
+  width: 100%; min-height: 7.5em; resize: vertical;
+  font: 500 .82rem/1.5 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  color: var(--ink); background: var(--white);
+  border: 3px solid var(--ink); border-radius: 14px; padding: 10px 12px;
+  word-break: break-all;
+}
+.dlg textarea:focus-visible { outline: 4px solid var(--soda); outline-offset: 2px; }
+.dlg-sum { display: grid; gap: 4px; background: var(--white); border: 3px solid var(--ink); border-radius: 14px; padding: 12px 14px; font-size: .88rem; font-weight: 800; }
+.dlg-sum .lbl { opacity: .6; }
+.dlg-sum b { font: 400 1.1rem/1.3 var(--font-display); }
+.dlg-msg { margin: 0; font-size: .9rem; font-weight: 800; min-height: 1.4em; }
+.dlg-msg.bad { color: var(--cherry); }
+.dlg-msg.good { color: #128a57; }
+.dlg-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+.btn:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: 0 4px 0 var(--ink); }
+.file-pick { position: relative; overflow: hidden; }
+.file-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
 .toast {
   position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); transform: translateX(-50%);
   z-index: 80; background: var(--ink); color: var(--white);
@@ -416,6 +447,10 @@ body.fever .card .fever-tag { display: block; animation: wobble .6s ease-in-out 
       <li><b>ゲージ満タン</b>で自動バブルボム</li>
       <li><b>ランク戦</b>は毎試合 ELO 獲得、200 たまるごとに昇格（全50段階）</li>
     </ul>
+    <div class="save-row">
+      <button id="exportBtn" class="btn alt small" type="button">セーブデータを作る</button>
+      <button id="importBtn" class="btn alt small" type="button">セーブデータを読み込む</button>
+    </div>
     <p class="note">日本語入力（IME）はオフにして、半角英数で打ってください。「ー」は − キー。<br>「shi / si」「chi / ti」「n / nn」など、どの打ち方でもOK。</p>
   </section>
 
@@ -505,6 +540,36 @@ body.fever .card .fever-tag { display: block; animation: wobble .6s ease-in-out 
 <div id="countdown" class="overlay-text" hidden></div>
 <div id="banner" class="overlay-text" hidden></div>
 <div id="toast" class="toast" role="status" hidden></div>
+
+<dialog id="exportDlg" class="dlg" aria-labelledby="exportTitle">
+  <div class="dlg-inner">
+    <h2 class="dlg-title" id="exportTitle">セーブデータを作りました</h2>
+    <p class="dlg-text">このコードを保存しておくと、別の端末やブラウザで読み込めます。中身は暗号化されていて、一文字でも書き換えると読み込めなくなります。</p>
+    <div class="dlg-sum" id="exportSum"></div>
+    <textarea id="exportCode" readonly aria-label="セーブデータのコード"></textarea>
+    <p class="dlg-msg" id="exportMsg" role="status"></p>
+    <div class="dlg-actions">
+      <button id="copyBtn" class="btn small" type="button">コピー</button>
+      <button id="downloadBtn" class="btn small" type="button">ファイルに保存</button>
+      <button class="btn alt small" type="button" data-close>閉じる</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="importDlg" class="dlg" aria-labelledby="importTitle">
+  <div class="dlg-inner">
+    <h2 class="dlg-title" id="importTitle">セーブデータを読み込む</h2>
+    <p class="dlg-text">保存しておいたコードを貼り付けるか、ファイルを選んでください。読み込むと、今のランクと自己ベストは上書きされます。</p>
+    <textarea id="importCode" spellcheck="false" autocomplete="off" placeholder="SHUWA1-…" aria-label="読み込むコード"></textarea>
+    <p class="dlg-msg" id="importMsg" role="status"></p>
+    <div class="dlg-sum" id="importSum" hidden></div>
+    <div class="dlg-actions">
+      <label class="btn alt small file-pick">ファイルを選ぶ<input id="importFile" type="file" accept=".txt,text/plain"></label>
+      <button id="applyBtn" class="btn small" type="button" disabled>上書きして読み込む</button>
+      <button class="btn alt small" type="button" data-close>閉じる</button>
+    </div>
+  </div>
+</dialog>
 <input id="ki" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="タイピング入力">
 
 <script>
@@ -1031,14 +1096,8 @@ function paintEmblem(e, lv) {
 }
 const ELO_PER = 200;  // これだけたまると次のランクへ
 const RK = { lv: 1, elo: 0, total: 0, streak: 0, wins: 0, games: 0 };
-try {
-  const saved = JSON.parse(localStorage.getItem('shuwa-ranked') || '{}');
-  if (saved.elo == null && saved.rp != null) saved.elo = saved.rp * 2;  // 旧 RP（100で昇格）からの引き継ぎ
-  delete saved.rp;
-  Object.assign(RK, saved);
-} catch (e) {}
-RK.lv = Math.max(1, Math.min(MAX_LV, RK.lv | 0)); RK.elo = Math.max(0, RK.elo | 0);
-function saveRanked() { try { localStorage.setItem('shuwa-ranked', JSON.stringify(RK)); } catch (e) {} }
+const BEST = { easy: 0, normal: 0, hard: 0, ranked: 0 };
+function saveRanked() { persist(); }
 const LISTS = { easy: parseList(WORDS.easy), normal: parseList(WORDS.normal), hard: parseList(WORDS.hard) };
 
 const G = {};
@@ -1072,8 +1131,8 @@ function show(name) {
   for (const k in scr) scr[k].hidden = k !== name;
 }
 
-function getBest(m) { try { return +(localStorage.getItem('shuwa-best-' + m) || 0); } catch (e) { return 0; } }
-function setBest(m, v) { try { localStorage.setItem('shuwa-best-' + m, String(v)); } catch (e) {} }
+function getBest(m) { return BEST[m] || 0; }
+function setBest(m, v) { BEST[m] = v; persist(); }
 function renderTitle() {
   document.querySelectorAll('.mode').forEach(b => b.setAttribute('aria-checked', String(b.dataset.mode === mode)));
   document.querySelectorAll('[data-best]').forEach(s => { const v = getBest(s.dataset.best); s.textContent = v ? v.toLocaleString() : '—'; });
@@ -1482,8 +1541,198 @@ function animateRanked(rr) {
   }, 800));
 }
 
+/* =========================================================
+   セーブデータ（AES-GCM で暗号化）
+   ブラウザ内の保存も、書き出すコードも同じ形式。AES-GCM は改ざんを検知するので、
+   一文字でも書き換えると復号に失敗して読み込めない。
+   ※ 鍵はこのページ自体に入っているため、ソースを解析すれば偽造はできる。
+     手軽な書き換え（数字をいじる、開発者ツールで保存値を変える）を防ぐためのもの。
+   ========================================================= */
+const SAVE_KEY = 'shuwa-save';
+const SAVE_PREFIX = 'SHUWA1-';
+const SAVE_SECRET = 'Odng73AkZ38mt4P-D2syGiEaVMSXlQXsT4vF-dpV9Vw';
+const OLD_KEYS = ['shuwa-best-easy', 'shuwa-best-normal', 'shuwa-best-hard', 'shuwa-best-ranked', 'shuwa-ranked'];
+const te = new TextEncoder(), td = new TextDecoder();
+let keyPromise = null;
+function saveKey() {
+  if (!keyPromise) keyPromise = (async () => {
+    if (!window.crypto || !crypto.subtle) throw new Error('nocrypto');
+    const base = await crypto.subtle.importKey('raw', te.encode(SAVE_SECRET), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: te.encode('shuwatto-typing/save/v1'), iterations: 60000, hash: 'SHA-256' },
+      base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  })();
+  return keyPromise;
+}
+const b64u = {
+  enc(bytes) { let s = ''; for (const b of bytes) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
+  dec(str) { const s = atob(str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4)); return Uint8Array.from(s, c => c.charCodeAt(0)); }
+};
+async function encryptSave(obj) {
+  const key = await saveKey(), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: te.encode(SAVE_PREFIX) }, key, te.encode(JSON.stringify(obj))));
+  const out = new Uint8Array(iv.length + ct.length); out.set(iv); out.set(ct, iv.length);
+  return SAVE_PREFIX + b64u.enc(out);
+}
+// 失敗理由: 'format'（セーブデータの形ではない）/ 'tampered'（壊れている・書き換えられている）/ 'nocrypto'
+async function decryptSave(code) {
+  code = String(code || '').replace(/\s+/g, '');
+  if (!code.startsWith(SAVE_PREFIX)) throw new Error('format');
+  let bytes;
+  try { bytes = b64u.dec(code.slice(SAVE_PREFIX.length)); } catch (e) { throw new Error('tampered'); }
+  if (bytes.length < 12 + 16) throw new Error('tampered');
+  const key = await saveKey();
+  let plain;
+  try { plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.slice(0, 12), additionalData: te.encode(SAVE_PREFIX) }, key, bytes.slice(12)); }
+  catch (e) { throw new Error('tampered'); }
+  const d = JSON.parse(td.decode(plain));
+  if (!d || d.app !== 'shuwatto-typing' || d.v !== 1) throw new Error('format');
+  return d;
+}
+const int = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.floor(Number(v) || 0)));
+function snapshot() {
+  return { app: 'shuwatto-typing', v: 1, at: new Date().toISOString(), best: { ...BEST }, ranked: { ...RK }, prefs: { mode, muted: S.muted, bgm: M.on } };
+}
+function applySnapshot(d, withPrefs) {
+  const b = d.best || {}, r = d.ranked || {};
+  for (const k of Object.keys(BEST)) BEST[k] = int(b[k], 0, 1e9);
+  Object.assign(RK, {
+    lv: int(r.lv, 1, MAX_LV), elo: int(r.elo, 0, 1e9), total: int(r.total, 0, 1e9),
+    streak: int(r.streak, 0, 1e6), wins: int(r.wins, 0, 1e6), games: int(r.games, 0, 1e6)
+  });
+  if (withPrefs && d.prefs) {
+    const p = d.prefs;
+    if (WORDS[p.mode] || p.mode === 'ranked') mode = p.mode;
+    S.muted = !!p.muted; M.on = p.bgm !== false;
+    try {
+      localStorage.setItem('shuwa-mode', mode);
+      localStorage.setItem('shuwa-muted', S.muted ? '1' : '0');
+      localStorage.setItem('shuwa-bgm', M.on ? '1' : '0');
+    } catch (e) {}
+  }
+}
+let writeChain = Promise.resolve();
+function persist() {
+  writeChain = writeChain.then(async () => {
+    try { localStorage.setItem(SAVE_KEY, await encryptSave(snapshot())); } catch (e) {}
+  });
+  return writeChain;
+}
+async function loadSave() {
+  let raw = null;
+  try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {}
+  if (raw) {
+    try { applySnapshot(await decryptSave(raw), false); }
+    catch (e) { if (e.message !== 'nocrypto') toast('保存データが壊れているか書き換えられていたため、読み込みませんでした'); }
+    return;
+  }
+  // 暗号化前の形式から引き継ぐ
+  let found = false;
+  try {
+    for (const k of Object.keys(BEST)) {
+      const v = localStorage.getItem('shuwa-best-' + k);
+      if (v != null) { BEST[k] = int(v, 0, 1e9); found = true; }
+    }
+    const r = localStorage.getItem('shuwa-ranked');
+    if (r) {
+      const saved = JSON.parse(r);
+      if (saved.elo == null && saved.rp != null) saved.elo = saved.rp * 2;  // 旧 RP（100で昇格）からの引き継ぎ
+      applySnapshot({ best: BEST, ranked: Object.assign({ ...RK }, saved) }, false);
+      found = true;
+    }
+  } catch (e) {}
+  if (found) {
+    await persist();
+    try { if (localStorage.getItem(SAVE_KEY)) OLD_KEYS.forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  }
+}
+
+/* ---------- セーブデータの画面 ---------- */
+const exportDlg = $('exportDlg'), importDlg = $('importDlg');
+function describe(d) {
+  const r = d.ranked || {}, b = d.best || {};
+  const lv = int(r.lv, 1, MAX_LV);
+  const bests = ['easy', 'normal', 'hard'].map(k => `${MODE_NAME[k]} ${int(b[k], 0, 1e9).toLocaleString()}`).join('・');
+  const when = d.at ? new Date(d.at).toLocaleString('ja-JP', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+  return `<span class="lbl">ランク戦</span><b>${rankName(lv)}（Lv.${lv}）・${int(r.elo, 0, 1e9)} / ${ELO_PER} ELO</b>`
+    + `<span>自己ベスト: ${bests}</span>`
+    + `<span>${int(r.games, 0, 1e6)}試合 ${int(r.wins, 0, 1e6)}勝${when ? `・${when} に保存` : ''}</span>`;
+}
+function setMsg(el, text, kind) { el.textContent = text; el.className = 'dlg-msg' + (kind ? ' ' + kind : ''); }
+function openDlg(d) { sfx.blip(); d.showModal(); }
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+
+$('exportBtn').addEventListener('click', async () => {
+  setMsg($('exportMsg'), '');
+  const d = snapshot();
+  $('exportSum').innerHTML = describe(d);
+  try { $('exportCode').value = await encryptSave(d); }
+  catch (e) { $('exportCode').value = ''; setMsg($('exportMsg'), 'このブラウザでは暗号化が使えないため、セーブデータを作れません。', 'bad'); }
+  openDlg(exportDlg);
+  $('exportCode').select();
+});
+$('copyBtn').addEventListener('click', () => {
+  const ta = $('exportCode'), done = () => setMsg($('exportMsg'), 'コピーしました。メモ帳などに貼り付けて保存してください。', 'good');
+  const fallback = () => { ta.select(); try { document.execCommand('copy') ? done() : setMsg($('exportMsg'), 'コードを選択しました。Ctrl+C（Mac は Cmd+C）でコピーしてください。'); } catch (e) { setMsg($('exportMsg'), 'コードを選択しました。Ctrl+C でコピーしてください。'); } };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(done, fallback);
+  else fallback();
+});
+$('downloadBtn').addEventListener('click', () => {
+  const day = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const url = URL.createObjectURL(new Blob([$('exportCode').value + '\n'], { type: 'text/plain' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = `shuwatto-save-${day}.txt`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setMsg($('exportMsg'), `shuwatto-save-${day}.txt を保存しました。`, 'good');
+});
+
+let pending = null, checkId = 0;
+async function checkImport() {
+  const id = ++checkId, code = $('importCode').value.trim();
+  pending = null; $('applyBtn').disabled = true; $('importSum').hidden = true;
+  if (!code) { setMsg($('importMsg'), ''); return; }
+  try {
+    const d = await decryptSave(code);
+    if (id !== checkId) return;
+    pending = d;
+    $('importSum').innerHTML = describe(d); $('importSum').hidden = false;
+    $('applyBtn').disabled = false;
+    setMsg($('importMsg'), '正しいセーブデータです。内容を確かめて「上書きして読み込む」を押してください。', 'good');
+  } catch (e) {
+    if (id !== checkId) return;
+    const why = { format: 'シュワッとタイピングのセーブデータではありません。「SHUWA1-」で始まるコードを貼り付けてください。',
+      tampered: 'セーブデータが壊れているか、書き換えられています。保存したときのコードをそのまま貼り付けてください。',
+      nocrypto: 'このブラウザでは暗号化が使えないため、読み込めません。' }[e.message] || 'セーブデータを読み込めませんでした。';
+    setMsg($('importMsg'), why, 'bad');
+  }
+}
+$('importBtn').addEventListener('click', () => {
+  $('importCode').value = ''; $('importFile').value = '';
+  checkImport();
+  openDlg(importDlg);
+  $('importCode').focus();
+});
+$('importCode').addEventListener('input', checkImport);
+$('importFile').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  if (f.size > 100000) { setMsg($('importMsg'), 'ファイルが大きすぎます。セーブデータのファイルを選んでください。', 'bad'); return; }
+  $('importCode').value = (await f.text()).trim();
+  checkImport();
+});
+$('applyBtn').addEventListener('click', async () => {
+  if (!pending) return;
+  applySnapshot(pending, true);
+  await persist();
+  importDlg.close();
+  renderMute(); renderTitle();
+  sfx.fanfare(); confettiRain(80);
+  toast('セーブデータを読み込みました');
+});
+
 /* ---------- 入力 ---------- */
 addEventListener('keydown', e => {
+  if (document.querySelector('dialog[open]')) return;  // セーブデータの画面ではゲームの操作をしない
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key;
   if (k === 'Process' || e.isComposing) {
@@ -1562,9 +1811,8 @@ function frame(now) {
 renderMute();
 renderTitle();
 requestAnimationFrame(frame);
+loadSave().then(renderTitle);
 
-// 動作確認用
-window.__shuwa = { cands, feed, guide, makeWord, fullRoma, G, M, S, RK, normOf };
 })();
 </script>
 </body>
