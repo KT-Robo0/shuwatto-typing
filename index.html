@@ -1677,13 +1677,15 @@ $('copyBtn').addEventListener('click', () => {
   else fallback();
 });
 $('downloadBtn').addEventListener('click', () => {
-  const day = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  // 端末の時刻で「年月日-時分」（例: shuwatto-save-20261212-0915.txt）
+  const t = new Date(), z = n => String(n).padStart(2, '0');
+  const name = `shuwatto-save-${t.getFullYear()}${z(t.getMonth() + 1)}${z(t.getDate())}-${z(t.getHours())}${z(t.getMinutes())}.txt`;
   const url = URL.createObjectURL(new Blob([$('exportCode').value + '\n'], { type: 'text/plain' }));
   const a = document.createElement('a');
-  a.href = url; a.download = `shuwatto-save-${day}.txt`;
+  a.href = url; a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  setMsg($('exportMsg'), `shuwatto-save-${day}.txt を保存しました。`, 'good');
+  setMsg($('exportMsg'), `${name} を保存しました。`, 'good');
 });
 
 let pending = null, checkId = 0;
